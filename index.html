@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🕵️‍♂️ สมุดบันทึกสายลับจิ๋ว</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Itim&family=Special+Elite&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --paper-color: #fdf5e6;
+            --ink-color: #4e342e;
+            --wood-color: #3e2723;
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            background: var(--wood-color) url('https://www.transparenttextures.com/patterns/dark-wood.png');
+            font-family: 'Itim', cursive;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* แผ่นกระดาษบันทึก */
+        .journal-page {
+            width: 90%;
+            max-width: 580px;
+            background: var(--paper-color);
+            padding: 50px 40px;
+            box-shadow: 15px 15px 40px rgba(0,0,0,0.6);
+            position: relative;
+            border-radius: 5px;
+            transform: rotate(-1deg);
+            animation: paper-float 3s ease-in-out infinite;
+            /* ลายเส้นบรรทัดสมุด */
+            background-image: linear-gradient(#e5e5e5 1px, transparent 1px);
+            background-size: 100% 30px;
+        }
+
+        @keyframes paper-float {
+            0%, 100% { transform: rotate(-1deg) translateY(0); }
+            50% { transform: rotate(0.5deg) translateY(-10px); }
+        }
+
+        /* หมุดแดง */
+        .pin {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 30px;
+            background: #d32f2f;
+            border-radius: 50%;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        .header {
+            font-family: 'Special Elite', cursive;
+            border-bottom: 2px solid #dcd0b9;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            color: var(--ink-color);
+        }
+
+        .clue-box {
+            background: rgba(0,0,0,0.03);
+            border: 2px solid #dcd0b9;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 10px;
+        }
+
+        .clue-title { font-size: 1.4rem; color: #b71c1c; font-weight: bold; }
+        .clue-text { font-size: 1.2rem; color: var(--ink-color); font-style: italic; }
+
+        /* กรอบแว่นขยาย */
+        .lens-frame {
+            width: 250px;
+            height: 250px;
+            margin: 0 auto 25px;
+            border: 12px solid #5d4037;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            background: #000;
+        }
+
+        #lens-light {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 255, 0, 0);
+            transition: background 0.5s;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            filter: sepia(0.3) contrast(1.1);
+        }
+
+        /* หลอดระดับความมั่นใจ */
+        .bar-label { font-size: 1.1rem; color: var(--ink-color); margin-bottom: 5px; text-align: center; }
+        .bar-outer {
+            width: 100%; height: 25px; background: #e0d5c1;
+            border-radius: 15px; border: 2px solid var(--ink-color);
+            overflow: hidden;
+        }
+        #bar-inner {
+            width: 0%; height: 100%; background: #5d4037;
+            transition: width 0.3s cubic-bezier(0.1, 0.7, 0.1, 1);
+        }
+
+        /* ตราปั๊ม */
+        #stamp {
+            position: absolute;
+            bottom: 40px;
+            right: 40px;
+            width: 120px;
+            opacity: 0;
+            transform: scale(3) rotate(-30deg);
+            pointer-events: none;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="journal-page">
+        <div class="pin"></div>
+        
+        <div class="header">
+            <div>รหัสสืบสวน: #JUNIOR-SPY</div>
+            <div>ด่านที่ <span id="lv-num">1</span></div>
+        </div>
+
+        <div class="clue-box">
+            <div class="clue-title" id="m-title">คำใบ้ปริศนา...</div>
+            <div class="clue-text" id="m-desc">กำลังเปิดอ่านบันทึก...</div>
+        </div>
+
+        <div class="lens-frame">
+            <div id="lens-light"></div>
+            <div id="webcam-container"></div>
+        </div>
+
+        <div class="bar-label">ความมั่นใจของนักสืบ: <span id="percent-text">0</span>%</div>
+        <div class="bar-outer">
+            <div id="bar-inner"></div>
+        </div>
+
+        <div id="stamp" style="border: 5px solid #b71c1c; color: #b71c1c; font-size: 25px; font-weight: 900; text-align: center; padding: 5px;">ผ่านแล้ว!</div>
+        
+        <div style="margin-top: 20px; text-align: center; font-size: 0.9rem; color: #8d6e63;">
+            (ใช้แว่นขยายส่องหาหลักฐานที่ซ่อนอยู่ในคำใบ้)
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <script>
+        const URL = "https://teachablemachine.withgoogle.com/models/svsWg7fbZ/"; 
+
+        let model, webcam, maxPredictions;
+        let currentBase = 1;
+        let isRunning = true;
+
+        const database = {
+            1: { 
+                title: "คดีหนูจอมซน", 
+                desc: "มันชอบวิ่งอยู่ข้างคอมพิวเตอร์ มีปุ่มให้คลิก และมีสายยาวเหมือนหางหนู!", 
+                target: "เมาส์" 
+            },
+            2: { 
+                title: "คดีตาวิเศษ", 
+                desc: "มันมีสองขาเกาะที่หู มีหน้าต่างกระจกสองบาน ช่วยให้มองเห็นชัดขึ้น!", 
+                target: "แว่น" 
+            }
+        };
+
+        async function init() {
+            try {
+                model = await tmImage.load(URL + "model.json", URL + "metadata.json");
+                maxPredictions = model.getTotalClasses();
+                webcam = new tmImage.Webcam(300, 300, true);
+                await webcam.setup();
+                await webcam.play();
+                document.getElementById("webcam-container").appendChild(webcam.canvas);
+                updateUI();
+                window.requestAnimationFrame(loop);
+            } catch (err) {
+                Swal.fire("เย้ย!", "ลืมเปิดกล้องนะเนี่ยสายลับ!", "warning");
+            }
+        }
+
+        async function loop() {
+            if (isRunning) {
+                webcam.update();
+                await predict();
+            }
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+            const target = database[currentBase].target;
+            let prob = 0;
+
+            for (let i = 0; i < maxPredictions; i++) {
+                if (prediction[i].className.trim() === target) {
+                    prob = prediction[i].probability;
+                }
+            }
+
+            const percent = Math.floor(prob * 100);
+            document.getElementById("bar-inner").style.width = percent + "%";
+            document.getElementById("percent-text").innerText = percent;
+
+            // ลูกเล่น: ถ้าเจอของสีไฟในแว่นขยายจะเริ่มสว่างขึ้น
+            const light = document.getElementById("lens-light");
+            if(percent > 50) {
+                light.style.background = `rgba(0, 255, 0, ${prob * 0.3})`;
+            } else {
+                light.style.background = `rgba(0, 255, 0, 0)`;
+            }
+
+            if (percent >= 90) { 
+                isRunning = false;
+                triggerSuccess();
+            }
+        }
+
+        function triggerSuccess() {
+            // โชว์ตราปั๊ม
+            const stamp = document.getElementById("stamp");
+            stamp.style.opacity = "1";
+            stamp.style.transform = "scale(1) rotate(-20deg)";
+
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#b71c1c', '#5d4037'] });
+
+            setTimeout(() => {
+                Swal.fire({
+                    title: 'สืบสำเร็จ! 🔎',
+                    text: `คุณหา '${database[currentBase].target}' เจอแล้ว!`,
+                    confirmButtonText: 'หน้าถัดไป',
+                    confirmButtonColor: '#5d4037',
+                    background: '#fdf5e6',
+                    color: '#4e342e'
+                }).then(() => {
+                    if (currentBase < 2) {
+                        currentBase++;
+                        stamp.style.opacity = "0";
+                        stamp.style.transform = "scale(3) rotate(-30deg)";
+                        isRunning = true;
+                        updateUI();
+                    } else {
+                        Swal.fire({ title: 'ปิดคดี!', text: 'คุณคือสุดยอดนักสืบจิ๋ว!', icon: 'success' });
+                    }
+                });
+            }, 800);
+        }
+
+        function updateUI() {
+            const data = database[currentBase];
+            document.getElementById("lv-num").innerText = currentBase;
+            document.getElementById("m-title").innerText = data.title;
+            document.getElementById("m-desc").innerText = data.desc;
+            document.getElementById("bar-inner").style.width = "0%";
+        }
+
+        init();
+    </script>
+</body>
+</html>
